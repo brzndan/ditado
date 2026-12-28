@@ -96,7 +96,14 @@ class Updater {
                 a.runOnUiThread(new Runnable() { public void run() {
                     if (a.isFinishing() || asking) return;
                     // Já tentou esta versão e ela não entrou: explica em vez de oferecer de novo.
-                    if (prefs(a).getInt("up_tried", 0) == code) { failed(a, url, code); return; }
+                    if (prefs(a).getInt("up_tried", 0) == code) {
+                        // Sem recusa do Android e há pouco tempo: ainda está instalando, não é erro nem hora de oferecer.
+                        if (prefs(a).getString("up_reason", "").length() == 0
+                                && System.currentTimeMillis() - prefs(a).getLong("up_time", 0) < 60000) {
+                            toast(a, "Instalando a atualização, aguarde...");
+                        } else failed(a, url, code);
+                        return;
+                    }
                     asking = true;
                     new AlertDialog.Builder(a)
                         .setTitle("Atualização " + name + " disponível")
@@ -144,7 +151,8 @@ class Updater {
                 try { copy(in, out); session.fsync(out); } finally { out.close(); in.close(); }
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? 0x02000000 /* FLAG_MUTABLE */ : 0);
                 PendingIntent done = PendingIntent.getBroadcast(app, id, new Intent(app, InstallReceiver.class), flags);
-                prefs(app).edit().putInt("up_tried", code).remove("up_reason").commit();
+                prefs(app).edit().putInt("up_tried", code)
+                        .putLong("up_time", System.currentTimeMillis()).remove("up_reason").commit();
                 session.commit(done.getIntentSender());
                 session.close();
             } catch (Exception e) {

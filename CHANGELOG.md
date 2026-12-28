@@ -1,5 +1,8 @@
 # Versões
 
+## 2.5
+- Enquanto instala, o app avisa para aguardar em vez de oferecer a atualização de novo.
+
 ## 2.4
 - Se a atualização não entrar, o app explica o motivo e só tenta de novo quando a pessoa pedir.
 
