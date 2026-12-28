@@ -1,0 +1,119 @@
+package br.daniel.ditado;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.PendingIntent;
+import android.content.*;
+import android.content.pm.PackageInstaller;
+import android.net.Uri;
+import android.widget.Toast;
+import java.io.*;
+import java.net.*;
+import org.json.JSONObject;
+
+/** Procura versão nova no GitHub e instala por cima (o Android exige a mesma assinatura). */
+class Updater {
+    static final String INFO = "https://raw.githubusercontent.com/brzndan/ditado/main/version.json";
+    static final String DOWNLOADS = "https://github.com/brzndan/ditado/releases/download/";
+    private static boolean asking, downloading;
+
+    static String versionName(Context c) {
+        try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; }
+        catch (Exception e) { return "?"; }
+    }
+
+    private static int versionCode(Context c) throws Exception {
+        return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionCode;
+    }
+
+    private static HttpURLConnection open(String url) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(60000);
+        c.setUseCaches(false);
+        if (c.getResponseCode() != 200) throw new IOException("erro " + c.getResponseCode());
+        return c;
+    }
+
+    private static void copy(InputStream in, OutputStream out) throws IOException {
+        byte[] buf = new byte[8192];
+        for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+    }
+
+    private static void toast(final Activity a, final String m) {
+        a.runOnUiThread(new Runnable() { public void run() { Toast.makeText(a, m, Toast.LENGTH_LONG).show(); } });
+    }
+
+    static void check(final Activity a, final boolean manual) {
+        if (asking || downloading) return;
+        new Thread(new Runnable() { public void run() {
+            try {
+                ByteArrayOutputStream body = new ByteArrayOutputStream();
+                InputStream in = open(INFO).getInputStream();
+                try { copy(in, body); } finally { in.close(); }
+                final JSONObject v = new JSONObject(body.toString("UTF-8"));
+                if (v.getInt("versionCode") <= versionCode(a)) {
+                    if (manual) toast(a, "Você já está na versão mais nova");
+                    return;
+                }
+                final String url = v.getString("url"), name = v.getString("versionName"), notes = v.optString("notes");
+                if (!url.startsWith(DOWNLOADS)) throw new IOException("endereço inesperado");
+                a.runOnUiThread(new Runnable() { public void run() {
+                    if (a.isFinishing() || asking) return;
+                    asking = true;
+                    new AlertDialog.Builder(a)
+                        .setTitle("Atualização " + name + " disponível")
+                        .setMessage(notes)
+                        .setPositiveButton("Atualizar", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int w) { install(a, url); }
+                        })
+                        .setNegativeButton("Depois", null)
+                        .setOnDismissListener(new DialogInterface.OnDismissListener() {
+                            public void onDismiss(DialogInterface d) { asking = false; }
+                        })
+                        .show();
+                } });
+            } catch (Exception e) {
+                if (manual) toast(a, "Não consegui procurar atualização: " + e.getMessage());
+            }
+        } }).start();
+    }
+
+    /** canRequestPackageInstalls() é do Android 8, mais novo que o SDK usado para compilar. */
+    private static boolean mayInstall(Context c) {
+        try { return (Boolean) android.content.pm.PackageManager.class.getMethod("canRequestPackageInstalls").invoke(c.getPackageManager()); }
+        catch (Exception e) { return true; }
+    }
+
+    private static void install(final Activity a, final String url) {
+        if (!mayInstall(a)) {
+            toast(a, "Permita que o Ditado instale atualizações e volte para cá");
+            a.startActivity(new Intent("android.settings.MANAGE_UNKNOWN_APP_SOURCES", Uri.parse("package:" + a.getPackageName())));
+            return;
+        }
+        downloading = true;
+        toast(a, "Baixando...");
+        final Context app = a.getApplicationContext();
+        new Thread(new Runnable() { public void run() {
+            PackageInstaller.Session session = null;
+            try {
+                PackageInstaller installer = app.getPackageManager().getPackageInstaller();
+                PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                params.setAppPackageName(app.getPackageName());
+                int id = installer.createSession(params);
+                session = installer.openSession(id);
+                InputStream in = open(url).getInputStream();
+                OutputStream out = session.openWrite("Ditado.apk", 0, -1);
+                try { copy(in, out); session.fsync(out); } finally { out.close(); in.close(); }
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? 0x02000000 /* FLAG_MUTABLE */ : 0);
+                PendingIntent done = PendingIntent.getBroadcast(app, id, new Intent(app, InstallReceiver.class), flags);
+                session.commit(done.getIntentSender());
+                session.close();
+            } catch (Exception e) {
+                if (session != null) session.abandon();
+                toast(a, "Falha na atualização: " + e.getMessage());
+            }
+            downloading = false;
+        } }).start();
+    }
+}

@@ -1,0 +1,125 @@
+package br.daniel.ditado;
+
+import java.io.*;
+import java.net.*;
+import org.json.*;
+
+/** Chamadas à API da Groq. Sem dependências do Android, para poder ser testada no computador. */
+public class Groq {
+    static String base = "https://api.groq.com/openai/v1";
+    static final String[] MODELS = {"openai/gpt-oss-120b", "openai/gpt-oss-20b"};
+    static final String RULES =
+        "Você é um editor de ditado em português do Brasil. Recebe um JSON com 'campo' (texto já escrito na caixa) "
+      + "e 'ditado' (transcrição da fala). Devolva SOMENTE o texto final completo que deve ficar na caixa.\n"
+      + "- Sem comando de edição, mantenha 'campo' como está e acrescente o ditado ao final.\n"
+      + "- Obedeça comandos falados de edição (apaga a última frase, não, troca por..., nova linha, apaga tudo), "
+      + "aplicando-os ao ditado ou ao campo, e não escreva o comando.\n"
+      + "- Quando a pessoa se corrige no meio da fala, fique só com a versão final.\n"
+      + "- Ajuste pontuação, maiúsculas, espaços e parágrafos. Tire só sons de hesitação (é..., ãã, hum) e gaguejos; o resto depende do estilo.\n"
+      + "- Não resuma, não responda ao conteúdo, não mude o sentido e não acrescente informações, saudações ou despedidas.\n"
+      + "- 'vocabulario' tem nomes e termos da pessoa, com a grafia certa. Quando o ditado trouxer algo que soa como um deles "
+      + "e o contexto indicar que é o termo, use a grafia da lista. Nunca insira termos que não foram falados.\n"
+      + "- Se o resultado for vazio, devolva vazio. Sem aspas e sem explicações.";
+
+    static final String[] MODE_NAMES = {"Normal", "Formal", "Rebuscado (engraçado)"};
+    static final String[] MODE_RULES = {
+        "NORMAL: escreva exatamente o jeito que a pessoa fala. Mantenha 'a gente', 'né', 'então', 'tá', gírias, "
+      + "a concordância e a regência como foram ditas. Não troque palavras nem corrija a gramática; só pontue. "
+      + "Ex.: 'a gente vai lá no estádio amanhã né' vira 'A gente vai lá no estádio amanhã, né?'.",
+        "FORMAL: corrija o português (concordância, regência, conjugação), desfaça abreviações da fala ('tá', 'pra', 'né') "
+      + "e tire gírias, muletas e repetições, sem exagerar no vocabulário. "
+      + "Ex.: 'a gente vai lá no estádio amanhã né' vira 'Então nós vamos ao estádio amanhã, correto?'.",
+        "REBUSCADO: reescreva o ditado em português exageradamente rebuscado e pomposo, para fazer graça, trocando palavras por sinônimos eruditos."
+    };
+
+    static String rules(int mode) {
+        if (mode < 0 || mode >= MODE_RULES.length) mode = 0;
+        return RULES + "\nEstilo: " + MODE_RULES[mode] + " O estilo vale só para o que veio do ditado; "
+             + "o 'campo' só muda se a fala pedir (ex.: 'deixa tudo mais formal'). Preserve nomes, números, datas e valores.";
+    }
+
+    static String transcribe(String key, File audio, String words) throws Exception {
+        String b = "----ditado" + System.nanoTime();
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        field(body, b, "model", "whisper-large-v3");
+        field(body, b, "language", "pt");
+        field(body, b, "response_format", "json");
+        String w = list(words);
+        if (w.length() > 0) field(body, b, "prompt", "Vocabulário: " + w + ".");
+        body.write(("--" + b + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.m4a\"\r\nContent-Type: audio/mp4\r\n\r\n").getBytes("UTF-8"));
+        InputStream in = new FileInputStream(audio);
+        try { copy(in, body); } finally { in.close(); }
+        body.write(("\r\n--" + b + "--\r\n").getBytes("UTF-8"));
+        return new JSONObject(post(key, "/audio/transcriptions", "multipart/form-data; boundary=" + b, body.toByteArray())).getString("text").trim();
+    }
+
+    static String edit(String key, String current, String spoken, String words, int mode) throws Exception {
+        String user = new JSONObject().put("campo", current).put("ditado", spoken).put("vocabulario", list(words)).toString();
+        Exception last = null;
+        for (String model : MODELS) {
+            try {
+                JSONArray msgs = new JSONArray()
+                    .put(new JSONObject().put("role", "system").put("content", rules(mode)))
+                    .put(new JSONObject().put("role", "user").put("content", user));
+                JSONObject req = new JSONObject().put("model", model).put("messages", msgs)
+                    .put("temperature", 0).put("reasoning_effort", "low");
+                JSONObject res = new JSONObject(post(key, "/chat/completions", "application/json", req.toString().getBytes("UTF-8")));
+                JSONObject choice = res.getJSONArray("choices").getJSONObject(0);
+                if (!"stop".equals(choice.optString("finish_reason"))) throw new IOException("resposta incompleta");
+                return choice.getJSONObject("message").getString("content").trim();
+            } catch (Exception e) { last = e; }
+        }
+        throw last;
+    }
+
+    /** Um termo por linha ou separados por vírgula; limitado para caber no aviso do Whisper. */
+    static String list(String words) {
+        StringBuilder out = new StringBuilder();
+        for (String w : words.split("[,\\n\\r]+")) {
+            w = w.trim();
+            if (w.length() == 0 || out.length() + w.length() > 500) continue;
+            if (out.length() > 0) out.append(", ");
+            out.append(w);
+        }
+        return out.toString();
+    }
+
+    static String join(String current, String spoken) {
+        if (current.length() == 0) return spoken;
+        return current + (current.endsWith(" ") || current.endsWith("\n") ? "" : " ") + spoken;
+    }
+
+    private static void field(OutputStream o, String b, String n, String v) throws IOException {
+        o.write(("--" + b + "\r\nContent-Disposition: form-data; name=\"" + n + "\"\r\n\r\n" + v + "\r\n").getBytes("UTF-8"));
+    }
+
+    private static void copy(InputStream in, OutputStream out) throws IOException {
+        byte[] buf = new byte[8192];
+        for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+    }
+
+    private static String post(String key, String path, String type, byte[] body) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(base + path).openConnection();
+        c.setRequestMethod("POST");
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(60000);
+        c.setDoOutput(true);
+        c.setRequestProperty("Authorization", "Bearer " + key);
+        c.setRequestProperty("Content-Type", type);
+        c.setRequestProperty("User-Agent", "Ditado/1.0");
+        c.setFixedLengthStreamingMode(body.length);
+        OutputStream o = c.getOutputStream();
+        o.write(body);
+        o.close();
+        int code = c.getResponseCode();
+        if (code != 200) {
+            if (code == 401) throw new IOException("chave da Groq inválida");
+            if (code == 429) throw new IOException("limite gratuito atingido, tente mais tarde");
+            throw new IOException("erro " + code + " na Groq");
+        }
+        ByteArrayOutputStream r = new ByteArrayOutputStream();
+        InputStream in = c.getInputStream();
+        try { copy(in, r); } finally { in.close(); }
+        return r.toString("UTF-8");
+    }
+}

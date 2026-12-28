@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><string name="desc">Mostra o botão de ditado quando o teclado está aberto e escreve o texto no campo selecionado. O áudio e o texto do campo são enviados à Groq somente quando você dita.</string></resources>
