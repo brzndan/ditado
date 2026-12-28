@@ -1,5 +1,10 @@
 # Versões
 
+## 2.1
+- Desfazer (botão ↩ e menu) e texto sem revisão.
+- Modos de tradução para inglês e espanhol.
+- Histórico dos 10 últimos ditados, vibração e atalhos.
+
 ## 2.0
 - Tela de configurações reorganizada em blocos.
 - Contador de ditados e de áudio do dia.

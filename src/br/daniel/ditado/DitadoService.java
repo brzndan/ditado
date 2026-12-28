@@ -11,6 +11,11 @@ import android.os.*;
 import android.util.DisplayMetrics;
 import android.view.*;
 import android.view.accessibility.*;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
@@ -26,6 +31,9 @@ public class DitadoService extends AccessibilityService {
     private int state = IDLE;
     private boolean shown;
     private long started;
+    private TextView undoButton;
+    private AccessibilityNodeInfo lastNode;
+    private String lastBefore, lastRaw, lastResult;
 
     private final Runnable limit = new Runnable() { public void run() { if (state == REC) stop(); } };
 
@@ -51,22 +59,118 @@ public class DitadoService extends AccessibilityService {
     private int mode() { int m = prefs().getInt("mode", 0); return m >= 0 && m < Groq.MODE_NAMES.length ? m : 0; }
 
     private void chooseMode() {
-        AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("Modo do ditado")
-            .setSingleChoiceItems(Groq.MODE_NAMES, mode(), new DialogInterface.OnClickListener() {
-                public void onClick(DialogInterface d, int which) {
-                    prefs().edit().putInt("mode", which).apply();
-                    d.dismiss();
-                    paint();
-                }
-            })
+        hideUndo();
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(8), dp(16), dp(8));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+        final AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Ditado")
+            .setView(scroll)
+            .setPositiveButton("Fechar", null)
             .setNeutralButton("Configurações", new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int which) {
                     startActivity(new Intent(DitadoService.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 }
             }).create();
+        Context c = dialog.getContext();
+        action(c, box, dialog, "↩ Desfazer último ditado", lastResult != null, new Runnable() { public void run() { undo(); } });
+        action(c, box, dialog, "Usar o texto sem revisão", lastResult != null, new Runnable() { public void run() { useRaw(); } });
+        action(c, box, dialog, "Histórico", true, new Runnable() { public void run() {
+            History.show(DitadoService.this, prefs(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY);
+        } });
+        RadioGroup group = new RadioGroup(c);
+        for (int i = 0; i < Groq.MODE_NAMES.length; i++) {
+            final int which = i;
+            RadioButton option = new RadioButton(c);
+            option.setId(1000 + i);
+            option.setText(Groq.MODE_NAMES[i]);
+            option.setTextSize(16);
+            option.setPadding(dp(8), dp(8), 0, dp(8));
+            option.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                prefs().edit().putInt("mode", which).apply();
+                dialog.dismiss();
+                paint();
+            } });
+            group.addView(option);
+        }
+        group.check(1000 + mode());
+        box.addView(group);
         dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY);
         dialog.show();
+    }
+
+    private void action(Context c, LinearLayout box, final AlertDialog dialog, String name, boolean on, final Runnable run) {
+        Button b = new Button(c);
+        b.setText(name);
+        b.setAllCaps(false);
+        b.setEnabled(on);
+        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            dialog.dismiss();
+            ui.postDelayed(run, 350);  // espera o campo de texto voltar a ter o foco
+        } });
+        box.addView(b);
+    }
+
+    /** Só troca o texto se o campo ainda estiver como o app deixou. */
+    private boolean replaceLast(String text) {
+        if (lastNode == null || lastResult == null || !lastNode.refresh() || !textOf(lastNode).equals(lastResult)
+                || !setText(lastNode, text)) {
+            say("O texto mudou depois do ditado; não mexi.");
+            return false;
+        }
+        return true;
+    }
+
+    private void undo() {
+        hideUndo();
+        if (replaceLast(lastBefore)) { lastResult = null; say("Desfeito"); }
+    }
+
+    private void useRaw() {
+        hideUndo();
+        String raw = Groq.join(lastBefore, lastRaw);
+        if (replaceLast(raw)) lastResult = raw;
+    }
+
+    private final Runnable expireUndo = new Runnable() { public void run() { hideUndo(); } };
+
+    /** Botãozinho ↩ ao lado do microfone por alguns segundos. */
+    private void showUndo() {
+        hideUndo();
+        if (!shown || lastResult == null) return;
+        undoButton = new TextView(this);
+        undoButton.setText("↩");
+        undoButton.setTextColor(Color.WHITE);
+        undoButton.setTextSize(22);
+        undoButton.setGravity(Gravity.CENTER);
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(0xDD333333);
+        undoButton.setBackground(d);
+        undoButton.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { undo(); } });
+        int size = dp(44);
+        WindowManager.LayoutParams at = new WindowManager.LayoutParams(size, size,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        at.gravity = Gravity.TOP | Gravity.LEFT;
+        boolean right = lp.x > getResources().getDisplayMetrics().widthPixels / 2;
+        at.x = right ? lp.x - size - dp(8) : lp.x + lp.width + dp(8);
+        at.y = lp.y + (lp.height - size) / 2;
+        wm.addView(undoButton, at);
+        ui.postDelayed(expireUndo, 8000);
+    }
+
+    private void hideUndo() {
+        ui.removeCallbacks(expireUndo);
+        if (undoButton != null) { wm.removeView(undoButton); undoButton = null; }
+    }
+
+    private void buzz(long[] pattern) {
+        if (!prefs().getBoolean("vibrate", true)) return;
+        Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        if (v != null) v.vibrate(pattern, -1);
     }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -92,7 +196,7 @@ public class DitadoService extends AccessibilityService {
         for (AccessibilityWindowInfo w : getWindows())
             if (w.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) want = true;
         if (want && !shown) { clamp(); wm.addView(button, lp); shown = true; }
-        else if (!want && shown) { wm.removeView(button); shown = false; }
+        else if (!want && shown) { hideUndo(); wm.removeView(button); shown = false; }
     }
 
     private void paint() {
@@ -128,6 +232,8 @@ public class DitadoService extends AccessibilityService {
             recorder.getMaxAmplitude();
             started = SystemClock.elapsedRealtime();
             ui.postDelayed(limit, 5 * 60 * 1000);
+            hideUndo();
+            buzz(new long[]{0, 40});
             set(REC);
         } catch (Exception e) {
             release();
@@ -176,6 +282,7 @@ public class DitadoService extends AccessibilityService {
         final long length = SystemClock.elapsedRealtime() - started;
         boolean tooShort = length < 700;
         int peak = finish();
+        buzz(new long[]{0, 30, 80, 30});
         if (tooShort || peak < 300) { audio.delete(); set(IDLE); say("Não ouvi nada"); return; }
         final AccessibilityNodeInfo node = field();
         final String before = node == null ? "" : textOf(node);
@@ -183,43 +290,54 @@ public class DitadoService extends AccessibilityService {
         final File file = audio;
         final String words = prefs().getString("words", "");
         final int style = mode();
+        final String shortcuts = prefs().getString("shortcuts", "");
         set(BUSY);
         new Thread(new Runnable() { public void run() {
-            String result = null, problem = null;
+            String result = null, problem = null, heard = "";
             try {
                 String spoken = Groq.transcribe(key, file, words);
                 Usage.add(prefs(), length, Groq.remaining, Groq.limit);
+                heard = spoken;
+                String shortcut = Snippets.whole(shortcuts, spoken);
                 if (spoken.length() == 0) problem = "Não ouvi nada";
-                else try { result = Groq.edit(key, before, spoken, words, style); }
+                else if (shortcut != null) result = Groq.join(before, shortcut);
+                else try { result = Snippets.inline(shortcuts, Groq.edit(key, before, spoken, words, style)); }
                 catch (Exception e) {
-                    result = Groq.join(before, spoken);
+                    result = Groq.join(before, Snippets.inline(shortcuts, spoken));
                     problem = "Revisão falhou (" + e.getMessage() + "). Escrevi sem revisar.";
                 }
             } catch (Exception e) { problem = "Falhou: " + e.getMessage(); }
             file.delete();
-            final String r = result, p = problem;
+            final String r = result, p = problem, raw = heard;
             ui.post(new Runnable() { public void run() {
-                if (r != null) write(node, before, r);
+                boolean wrote = r != null && write(node, before, r);
+                if (r != null) History.add(prefs(), r.startsWith(before) ? r.substring(before.length()) : r);
+                lastResult = null;
+                if (wrote) { lastNode = node; lastBefore = before; lastRaw = raw; lastResult = r; }
                 if (p != null) say(p);
                 set(IDLE);
+                if (wrote) showUndo();
             } });
         } }).start();
     }
 
-    private void write(AccessibilityNodeInfo node, String before, String text) {
-        if (node != null && node.refresh() && textOf(node).equals(before)) {
-            Bundle b = new Bundle();
-            b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
-            if (node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b)) {
-                Bundle s = new Bundle();
-                s.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, text.length());
-                s.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, text.length());
-                node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, s);
-                return;
-            }
-        }
+    private boolean setText(AccessibilityNodeInfo node, String text) {
+        Bundle b = new Bundle();
+        b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
+        if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b)) return false;
+        Bundle s = new Bundle();
+        s.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, text.length());
+        s.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, text.length());
+        node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, s);
+        return true;
+    }
+
+    /** true quando escreveu no campo; senão deixa o texto na área de transferência. */
+    private boolean write(AccessibilityNodeInfo node, String before, String text) {
+        if (node != null && node.refresh() && textOf(node).equals(before) && setText(node, text)) return true;
         ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("ditado", text));
         say("Texto copiado: toque no campo e cole");
+        return false;
     }
 
     /** Toque grava/para; arrastar move; segurar cancela a gravação ou, parado, escolhe o modo. */
@@ -259,6 +377,7 @@ public class DitadoService extends AccessibilityService {
     @Override public void onDestroy() {
         prefs().unregisterOnSharedPreferenceChangeListener(look);
         if (state == REC) finish();
+        hideUndo();
         if (shown) { wm.removeView(button); shown = false; }
         super.onDestroy();
     }

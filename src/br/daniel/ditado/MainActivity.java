@@ -38,6 +38,8 @@ public class MainActivity extends Activity {
         appearanceCard(card(page, "Aparência do botão"));
         dictionaryCard(card(page, "Meu dicionário"));
         modesCard(card(page, "Modos de escrita"));
+        shortcutsCard(card(page, "Atalhos"));
+        extrasCard(card(page, "Histórico e vibração"));
         setupCard(card(page, "Configuração"));
         helpCard(card(page, "Como usar"));
 
@@ -104,7 +106,8 @@ public class MainActivity extends Activity {
 
     private void modesCard(LinearLayout box) {
         String[] about = {"Como você fala, só com pontuação.", "Corrige o português e tira gírias.",
-                "Pomposo, para fazer graça.", "Adolescente rica e afetada.", "Bah, tchê!", "Curto e claro, sem rodeios."};
+                "Pomposo, para fazer graça.", "Adolescente rica e afetada.", "Bah, tchê!", "Curto e claro, sem rodeios.",
+                "Você fala em português, sai em inglês.", "Você fala em português, sai em espanhol."};
         for (int i = 0; i < Groq.MODE_NAMES.length; i++) {
             TextView name = label(box, Groq.MODE_NAMES[i], 15, INK);
             name.setTypeface(Typeface.DEFAULT_BOLD);
@@ -112,6 +115,37 @@ public class MainActivity extends Activity {
             label(box, about[i], 13, SOFT).setPadding(0, 0, 0, 0);
         }
         label(box, "Para trocar: segure o botão parado. Ele volta ao Normal quando o celular reinicia.", 13, ACCENT);
+    }
+
+    private void shortcutsCard(LinearLayout box) {
+        label(box, "Um por linha, assim: meu endereço = Rua Exemplo, 100\nDite só a frase, ou \"atalho meu endereço\" no meio de uma mensagem.", 13, SOFT);
+        final EditText list = new EditText(this);
+        list.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        list.setMinLines(3);
+        list.setGravity(Gravity.TOP);
+        list.setTextSize(16);
+        list.setText(prefs().getString("shortcuts", ""));
+        box.addView(list, wide());
+        button(box, "Salvar atalhos", true, new View.OnClickListener() { public void onClick(View v) {
+            prefs().edit().putString("shortcuts", list.getText().toString()).apply();
+            toast("Atalhos salvos");
+        } });
+    }
+
+    private void extrasCard(LinearLayout box) {
+        Switch vibrate = new Switch(this);
+        vibrate.setText("Vibrar ao começar e parar");
+        vibrate.setTextSize(15);
+        vibrate.setTextColor(INK);
+        vibrate.setChecked(prefs().getBoolean("vibrate", true));
+        vibrate.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(CompoundButton b, boolean on) { prefs().edit().putBoolean("vibrate", on).apply(); }
+        });
+        box.addView(vibrate, wide());
+        button(box, "Ver últimos ditados", false, new View.OnClickListener() { public void onClick(View v) {
+            History.show(MainActivity.this, prefs(), 0);
+        } });
+        label(box, "Os 10 últimos ficam só neste aparelho.", 13, SOFT);
     }
 
     private void setupCard(LinearLayout box) {
@@ -141,7 +175,7 @@ public class MainActivity extends Activity {
 
     private void helpCard(LinearLayout box) {
         label(box, "• Abra o teclado e toque no botão; toque de novo para terminar.\n• Gravando, segure para cancelar.\n"
-                + "• Parado, segure para escolher o modo.\n• Arraste para mover.\n"
+                + "• Parado, segure para abrir o menu: modos, desfazer, texto sem revisão e histórico.\n• Depois de ditar, toque em ↩ para desfazer.\n• Arraste para mover.\n"
                 + "• Comandos falados: \"apaga a última frase\", \"nova linha\", \"troca X por Y\", \"apaga tudo\".", 14, INK);
     }
 

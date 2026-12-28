@@ -24,6 +24,12 @@ public class T {
     System.out.println("join=[" + Groq.join("Oi", "tudo") + "]");
     if (Groq.MODE_NAMES.length != Groq.MODE_RULES.length || Groq.MODE_NAMES.length != Groq.MODE_TAGS.length) throw new AssertionError("modos");
     System.out.println("modos=" + Groq.MODE_NAMES.length);
+    String l = "meu endereço = Rua A, 1 $2\nruim\n= x";
+    if (!"Rua A, 1 $2".equals(Snippets.whole(l, " Meu endereço. ")) || Snippets.whole(l, "qual é o meu endereço") != null)
+      throw new AssertionError("atalho inteiro");
+    if (!"Vai: Rua A, 1 $2.".equals(Snippets.inline(l, "Vai: atalho Meu Endereço."))
+        || !"o meu endereço mudou".equals(Snippets.inline(l, "o meu endereço mudou"))) throw new AssertionError("atalho no meio");
+    System.out.println("atalhos=ok");
     s.stop(0);
   }
 }
