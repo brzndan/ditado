@@ -16,8 +16,6 @@ class Updater {
     static final String INFO = "https://raw.githubusercontent.com/brzndan/ditado/main/version.json";
     static final String DOWNLOADS = "https://raw.githubusercontent.com/brzndan/ditado/main/dist/";
     private static boolean asking, downloading;
-    /** Ligado quando o aparelho recusou a atualização; a tela mostra como resolver. */
-    static boolean blocked;
     static final String HELP =
         "1. Configurações > Segurança e privacidade > Bloqueador automático: desligue.\n"
       + "2. Volte ao Ditado e toque em Atualizar.\n"
@@ -26,6 +24,30 @@ class Updater {
       + "para não perder a chave e o dicionário.";
 
     static void closed() { asking = false; }
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("cfg", Context.MODE_PRIVATE); }
+
+    private static void failed(final Activity a, final String url, final int code) {
+        asking = true;
+        boolean sure = prefs(a).getString("up_reason", "").contains("Self update");
+        new AlertDialog.Builder(a)
+            .setTitle("Não foi possível atualizar")
+            .setMessage((sure ? "Seu celular bloqueou a instalação (Bloqueador automático da Samsung)."
+                    : "A instalação não terminou. O motivo mais comum é o Bloqueador automático da Samsung.") + "\n\n" + HELP)
+            .setPositiveButton("Já desbloqueei, tentar de novo", new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) { install(a, url, code); }
+            })
+            .setNeutralButton("Abrir Configurações", new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) {
+                    a.startActivity(new Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS));
+                }
+            })
+            .setNegativeButton("Fechar", null)
+            .setOnDismissListener(new DialogInterface.OnDismissListener() {
+                public void onDismiss(DialogInterface d) { asking = false; }
+            })
+            .show();
+    }
 
     static String versionName(Context c) {
         try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; }
@@ -70,14 +92,17 @@ class Updater {
                 }
                 final String url = v.getString("url"), name = v.getString("versionName"), notes = v.optString("notes");
                 if (!url.startsWith(DOWNLOADS)) throw new IOException("endereço inesperado");
+                final int code = v.getInt("versionCode");
                 a.runOnUiThread(new Runnable() { public void run() {
                     if (a.isFinishing() || asking) return;
+                    // Já tentou esta versão e ela não entrou: explica em vez de oferecer de novo.
+                    if (prefs(a).getInt("up_tried", 0) == code) { failed(a, url, code); return; }
                     asking = true;
                     new AlertDialog.Builder(a)
                         .setTitle("Atualização " + name + " disponível")
                         .setMessage(notes)
                         .setPositiveButton("Atualizar", new DialogInterface.OnClickListener() {
-                            public void onClick(DialogInterface d, int w) { install(a, url); }
+                            public void onClick(DialogInterface d, int w) { install(a, url, code); }
                         })
                         .setNegativeButton("Depois", null)
                         .setOnDismissListener(new DialogInterface.OnDismissListener() {
@@ -97,7 +122,7 @@ class Updater {
         catch (Exception e) { return true; }
     }
 
-    private static void install(final Activity a, final String url) {
+    private static void install(final Activity a, final String url, final int code) {
         if (!mayInstall(a)) {
             toast(a, "Permita que o Ditado instale atualizações e volte para cá");
             a.startActivity(new Intent("android.settings.MANAGE_UNKNOWN_APP_SOURCES", Uri.parse("package:" + a.getPackageName())));
@@ -119,6 +144,7 @@ class Updater {
                 try { copy(in, out); session.fsync(out); } finally { out.close(); in.close(); }
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? 0x02000000 /* FLAG_MUTABLE */ : 0);
                 PendingIntent done = PendingIntent.getBroadcast(app, id, new Intent(app, InstallReceiver.class), flags);
+                prefs(app).edit().putInt("up_tried", code).remove("up_reason").commit();
                 session.commit(done.getIntentSender());
                 session.close();
             } catch (Exception e) {

@@ -1,5 +1,8 @@
 # Versões
 
+## 2.4
+- Se a atualização não entrar, o app explica o motivo e só tenta de novo quando a pessoa pedir.
+
 ## 2.3
 - Corrige a procura de atualização que ficava muda depois de fechar o app com a pergunta aberta.
 

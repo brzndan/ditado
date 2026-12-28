@@ -13,11 +13,11 @@ public class InstallReceiver extends BroadcastReceiver {
             if (confirm != null) c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } else if (status != PackageInstaller.STATUS_SUCCESS) {
             String why = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-            if (why != null && why.contains("Self update")) {
-                Updater.blocked = true;
-                c.startActivity(new Intent(c, MainActivity.class)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
-            } else Toast.makeText(c, "Atualização não instalada: " + why, Toast.LENGTH_LONG).show();
+            Updater.prefs(c).edit().putString("up_reason", why == null ? "" : why).apply();
+            Toast.makeText(c, "Não foi possível atualizar", Toast.LENGTH_LONG).show();
+            // Volta para a tela do app, que mostra o motivo e como resolver.
+            c.startActivity(new Intent(c, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
         }
     }
 }

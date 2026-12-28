@@ -68,21 +68,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         refresh();
-        if (Updater.blocked) { Updater.blocked = false; blockedHelp(); }
-        else Updater.check(this, false);
-    }
-
-    private void blockedHelp() {
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("O celular bloqueou a atualização")
-            .setMessage(Updater.HELP)
-            .setPositiveButton("Abrir Configurações", new android.content.DialogInterface.OnClickListener() {
-                public void onClick(android.content.DialogInterface d, int w) {
-                    startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
-                }
-            })
-            .setNegativeButton("Fechar", null)
-            .show();
+        Updater.check(this, false);
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) { refresh(); }
