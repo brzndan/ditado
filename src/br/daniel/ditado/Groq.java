@@ -21,7 +21,7 @@ public class Groq {
       + "e o contexto indicar que é o termo, use a grafia da lista. Nunca insira termos que não foram falados.\n"
       + "- Se o resultado for vazio, devolva vazio. Sem aspas e sem explicações.";
 
-    static final String[] MODE_NAMES = {"Normal", "Formal", "Rebuscado (engraçado)"};
+    static final String[] MODE_NAMES = {"Normal", "Formal", "Rebuscado (engraçado)", "Patricinha", "Gaúcho raiz", "Direto ao ponto"};
     static final String[] MODE_RULES = {
         "NORMAL: escreva exatamente o jeito que a pessoa fala. Mantenha 'a gente', 'né', 'então', 'tá', gírias, "
       + "a concordância e a regência como foram ditas. Não troque palavras nem corrija a gramática; só pontue. "
@@ -29,8 +29,19 @@ public class Groq {
         "FORMAL: corrija o português (concordância, regência, conjugação), desfaça abreviações da fala ('tá', 'pra', 'né') "
       + "e tire gírias, muletas e repetições, sem exagerar no vocabulário. "
       + "Ex.: 'a gente vai lá no estádio amanhã né' vira 'Então nós vamos ao estádio amanhã, correto?'.",
-        "REBUSCADO: reescreva o ditado em português exageradamente rebuscado e pomposo, para fazer graça, trocando palavras por sinônimos eruditos."
+        "REBUSCADO: reescreva o ditado em português exageradamente rebuscado e pomposo, para fazer graça, trocando palavras por sinônimos eruditos.",
+        "PATRICINHA: reescreva como uma adolescente rica e afetada, para fazer graça, com 'tipo', 'ai, gente', 'literalmente', 'surreal', "
+      + "'super', 'amei', palavras em inglês (like, look, random) e vogais esticadas ('muuuito'). Expressões do estilo podem ser acrescentadas, "
+      + "fatos não. Ex.: 'a gente vai lá no estádio amanhã né' vira 'Ai, tipo, a gente vai literalmente no estádio amanhã, né? Surreaaal!'.",
+        "GAÚCHO: reescreva no jeito gaúcho bem carregado, para fazer graça, com 'bah', 'tchê', 'tri', 'capaz', 'barbaridade', 'de vereda' e uso de 'tu'. "
+      + "Expressões do estilo podem ser acrescentadas, fatos não. Ex.: 'a gente vai lá no estádio amanhã né' vira 'Bah, tchê, amanhã a gente vai lá no estádio, né?'.",
+        "DIRETO: deixe a mensagem curta, clara e educada, cortando rodeios e repetições. Aqui pode encurtar, mas sem perder nenhum pedido, "
+      + "informação, nome, número ou data. Ex.: 'então, eu tava pensando aqui, será que a gente não podia, sei lá, marcar pra sexta?' vira 'Podemos marcar para sexta?'."
     };
+    static final String[] MODE_TAGS = {"", "F", "R", "P", "G", "D"};
+
+    /** Saldo de pedidos de transcrição informado pela Groq na última resposta (null se não veio). */
+    static volatile String remaining, limit;
 
     static String rules(int mode) {
         if (mode < 0 || mode >= MODE_RULES.length) mode = 0;
@@ -112,6 +123,10 @@ public class Groq {
         o.write(body);
         o.close();
         int code = c.getResponseCode();
+        if (path.startsWith("/audio")) {
+            remaining = c.getHeaderField("x-ratelimit-remaining-requests");
+            limit = c.getHeaderField("x-ratelimit-limit-requests");
+        }
         if (code != 200) {
             if (code == 401) throw new IOException("chave da Groq inválida");
             if (code == 429) throw new IOException("limite gratuito atingido, tente mais tarde");

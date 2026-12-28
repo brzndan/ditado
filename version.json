@@ -1,6 +1,1 @@
-{
-  "versionCode": 10,
-  "versionName": "1.9",
-  "url": "https://raw.githubusercontent.com/brzndan/ditado/main/dist/Ditado.apk",
-  "notes": "Atualização pelo próprio app."
-}
+{"versionCode": 11, "versionName": "2.0", "url": "https://raw.githubusercontent.com/brzndan/ditado/main/dist/Ditado.apk", "notes": "Configurações novas, contador de uso e três modos: Patricinha, Gaúcho raiz e Direto ao ponto."}

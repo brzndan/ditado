@@ -1,5 +1,10 @@
 # Versões
 
+## 2.0
+- Tela de configurações reorganizada em blocos.
+- Contador de ditados e de áudio do dia.
+- Modos novos: Patricinha, Gaúcho raiz e Direto ao ponto.
+
 ## 1.9
 - Atualização pelo próprio app e código publicado no GitHub.
 

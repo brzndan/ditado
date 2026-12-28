@@ -173,7 +173,8 @@ public class DitadoService extends AccessibilityService {
     }
 
     private void stop() {
-        boolean tooShort = SystemClock.elapsedRealtime() - started < 700;
+        final long length = SystemClock.elapsedRealtime() - started;
+        boolean tooShort = length < 700;
         int peak = finish();
         if (tooShort || peak < 300) { audio.delete(); set(IDLE); say("Não ouvi nada"); return; }
         final AccessibilityNodeInfo node = field();
@@ -187,6 +188,7 @@ public class DitadoService extends AccessibilityService {
             String result = null, problem = null;
             try {
                 String spoken = Groq.transcribe(key, file, words);
+                Usage.add(prefs(), length, Groq.remaining, Groq.limit);
                 if (spoken.length() == 0) problem = "Não ouvi nada";
                 else try { result = Groq.edit(key, before, spoken, words, style); }
                 catch (Exception e) {

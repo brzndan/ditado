@@ -33,8 +33,8 @@ class Look {
         if (shape == 1) d.setCornerRadius(size * density / 4);
         d.setColor(color);
         v.setBackground(d);
-        String[] tag = {"", "\nF", "\nR"};
-        String text = state == REC ? "■" : state == BUSY ? "…" : ICONS[pick(p, "icon", ICONS.length)] + tag[mode];
+        String text = state == REC ? "■" : state == BUSY ? "…" : ICONS[pick(p, "icon", ICONS.length)]
+                + (Groq.MODE_TAGS[mode].length() > 0 ? "\n" + Groq.MODE_TAGS[mode] : "");
         v.setText(text);
         v.setTextColor(color == 0xFFFFFFFF ? Color.BLACK : Color.WHITE);
         v.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size * (text.indexOf('\n') >= 0 ? 0.28f : 0.42f));

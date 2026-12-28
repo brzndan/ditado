@@ -22,6 +22,8 @@ public class T {
     String t = Groq.transcribe("k", f, "Termo\n\n Outro Nome,");
     System.out.println("transcrito=[" + t + "] editado=[" + Groq.edit("k", "", t, "Termo", 1) + "] chamadas=" + chats[0]);
     System.out.println("join=[" + Groq.join("Oi", "tudo") + "]");
+    if (Groq.MODE_NAMES.length != Groq.MODE_RULES.length || Groq.MODE_NAMES.length != Groq.MODE_TAGS.length) throw new AssertionError("modos");
+    System.out.println("modos=" + Groq.MODE_NAMES.length);
     s.stop(0);
   }
 }
