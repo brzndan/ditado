@@ -3,3 +3,4 @@ out/
 *.jks
 *.apk
 !dist/Ditado.apk
+!dist/versoes/*.apk

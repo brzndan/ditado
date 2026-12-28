@@ -1,0 +1,13 @@
+# Versões
+
+## 1.9
+- Atualização pelo próprio app e código publicado no GitHub.
+
+## 1.8
+- Aparência do botão: tamanho, opacidade, cor, formato e ícone.
+
+## 1.7
+- Três modos: Normal, Formal e Rebuscado.
+
+## 1.0 a 1.6
+- Ditado com botão flutuante, comandos de edição por voz, dicionário e escolha de modo.

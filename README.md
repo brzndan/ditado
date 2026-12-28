@@ -15,3 +15,4 @@ A chave de assinatura fica fora do repositório. Sem ela, atualizações não in
 1. Subir `versionCode` e `versionName` no `AndroidManifest.xml`.
 2. Compilar e copiar `out/Ditado.apk` para `dist/`.
 3. Atualizar `version.json` e enviar tudo para a branch `main`.
+4. Guardar cópia em `dist/versoes/Ditado-X.Y.apk`, anotar no `CHANGELOG.md` e criar a tag `vX.Y`.
