@@ -2,3 +2,4 @@ out/
 *.keystore
 *.jks
 *.apk
+!dist/Ditado.apk

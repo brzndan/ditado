@@ -14,7 +14,7 @@ import org.json.JSONObject;
 /** Procura versão nova no GitHub e instala por cima (o Android exige a mesma assinatura). */
 class Updater {
     static final String INFO = "https://raw.githubusercontent.com/brzndan/ditado/main/version.json";
-    static final String DOWNLOADS = "https://github.com/brzndan/ditado/releases/download/";
+    static final String DOWNLOADS = "https://raw.githubusercontent.com/brzndan/ditado/main/dist/";
     private static boolean asking, downloading;
 
     static String versionName(Context c) {

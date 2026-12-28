@@ -13,5 +13,5 @@ A chave de assinatura fica fora do repositório. Sem ela, atualizações não in
 ## Publicar versão
 
 1. Subir `versionCode` e `versionName` no `AndroidManifest.xml`.
-2. Compilar e criar a release `vX.Y` com o `Ditado.apk`.
-3. Atualizar `version.json` na branch `main`.
+2. Compilar e copiar `out/Ditado.apk` para `dist/`.
+3. Atualizar `version.json` e enviar tudo para a branch `main`.
