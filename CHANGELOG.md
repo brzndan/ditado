@@ -1,5 +1,8 @@
 # Versões
 
+## 2.2
+- Aviso e passo a passo quando o Bloqueador automático da Samsung impede a atualização.
+
 ## 2.1
 - Desfazer (botão ↩ e menu) e texto sem revisão.
 - Modos de tradução para inglês e espanhol.

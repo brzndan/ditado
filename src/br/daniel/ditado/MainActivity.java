@@ -43,6 +43,8 @@ public class MainActivity extends Activity {
         setupCard(card(page, "Configuração"));
         helpCard(card(page, "Como usar"));
 
+        label(card(page, "Atualização bloqueada?"), Updater.HELP, 13, SOFT);
+
         button(page, "Procurar atualização", false, new View.OnClickListener() { public void onClick(View v) {
             Updater.check(MainActivity.this, true);
         } });
@@ -60,7 +62,21 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         refresh();
-        Updater.check(this, false);
+        if (Updater.blocked) { Updater.blocked = false; blockedHelp(); }
+        else Updater.check(this, false);
+    }
+
+    private void blockedHelp() {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("O celular bloqueou a atualização")
+            .setMessage(Updater.HELP)
+            .setPositiveButton("Abrir Configurações", new android.content.DialogInterface.OnClickListener() {
+                public void onClick(android.content.DialogInterface d, int w) {
+                    startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+                }
+            })
+            .setNegativeButton("Fechar", null)
+            .show();
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) { refresh(); }

@@ -16,6 +16,14 @@ class Updater {
     static final String INFO = "https://raw.githubusercontent.com/brzndan/ditado/main/version.json";
     static final String DOWNLOADS = "https://raw.githubusercontent.com/brzndan/ditado/main/dist/";
     private static boolean asking, downloading;
+    /** Ligado quando o aparelho recusou a atualização; a tela mostra como resolver. */
+    static boolean blocked;
+    static final String HELP =
+        "1. Configurações > Segurança e privacidade > Bloqueador automático: desligue.\n"
+      + "2. Volte ao Ditado e toque em Atualizar.\n"
+      + "3. Depois de instalar, ligue o bloqueador de novo.\n\n"
+      + "Desligado, o celular aceita apps de fora da loja: faça só a atualização e religue. Não desinstale o Ditado, "
+      + "para não perder a chave e o dicionário.";
 
     static String versionName(Context c) {
         try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; }

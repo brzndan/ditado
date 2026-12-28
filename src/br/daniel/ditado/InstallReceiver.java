@@ -12,7 +12,12 @@ public class InstallReceiver extends BroadcastReceiver {
             Intent confirm = i.getParcelableExtra(Intent.EXTRA_INTENT);
             if (confirm != null) c.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } else if (status != PackageInstaller.STATUS_SUCCESS) {
-            Toast.makeText(c, "Atualização não instalada: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), Toast.LENGTH_LONG).show();
+            String why = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+            if (why != null && why.contains("Self update")) {
+                Updater.blocked = true;
+                c.startActivity(new Intent(c, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            } else Toast.makeText(c, "Atualização não instalada: " + why, Toast.LENGTH_LONG).show();
         }
     }
 }
