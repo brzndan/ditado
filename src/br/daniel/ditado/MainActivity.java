@@ -59,6 +59,12 @@ public class MainActivity extends Activity {
 
     private SharedPreferences prefs() { return getSharedPreferences("cfg", MODE_PRIVATE); }
 
+    /** Fechar a tela com a pergunta aberta não dispara o "dispensar"; sem isto a procura ficava muda. */
+    @Override protected void onDestroy() {
+        Updater.closed();
+        super.onDestroy();
+    }
+
     @Override protected void onResume() {
         super.onResume();
         refresh();

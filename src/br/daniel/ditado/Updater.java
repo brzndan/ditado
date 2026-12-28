@@ -25,6 +25,8 @@ class Updater {
       + "Desligado, o celular aceita apps de fora da loja: faça só a atualização e religue. Não desinstale o Ditado, "
       + "para não perder a chave e o dicionário.";
 
+    static void closed() { asking = false; }
+
     static String versionName(Context c) {
         try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; }
         catch (Exception e) { return "?"; }
@@ -53,7 +55,9 @@ class Updater {
     }
 
     static void check(final Activity a, final boolean manual) {
-        if (asking || downloading) return;
+        if (downloading) { if (manual) toast(a, "Ainda baixando a atualização..."); return; }
+        if (manual) asking = false;
+        else if (asking) return;
         new Thread(new Runnable() { public void run() {
             try {
                 ByteArrayOutputStream body = new ByteArrayOutputStream();

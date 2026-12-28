@@ -1,5 +1,8 @@
 # Versões
 
+## 2.3
+- Corrige a procura de atualização que ficava muda depois de fechar o app com a pergunta aberta.
+
 ## 2.2
 - Aviso e passo a passo quando o Bloqueador automático da Samsung impede a atualização.
 
