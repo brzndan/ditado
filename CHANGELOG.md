@@ -1,5 +1,8 @@
 # Versões
 
+## 2.8
+- Vocabulário por personagem (coisa, negócio, zoado etc.).
+
 ## 2.7
 - Nos modos Gaúcho, Mineiro, Patricinha e Rebuscado, a gíria falada vira a equivalente do personagem.
 
