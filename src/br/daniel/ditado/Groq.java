@@ -61,7 +61,7 @@ public class Groq {
                     + "abaixo são exemplos; use o mesmo princípio nas outras palavras, sem mudar o sentido. ";
         if (mode.startsWith("PATRICINHA")) swap += "Ex.: 'parceiro' ou 'mano' vira 'amiga', 'miga' ou 'gente'; 'massa' vira 'tudo pra mim'; 'beleza?' vira 'ok, fofa?'; 'coisa' ou 'negócio' vira 'babado'; 'zoado' ou 'ruim' vira 'uó' ou 'cringe'; "
             + "'problema' vira 'B.O.'; 'bagunça' vira 'caos'; 'esse negócio tá muito zoado' vira 'gente, esse babado tá literalmente uó'.";
-        else if (mode.startsWith("GAÚCHO")) swap += "Ex.: 'parceiro' ou 'mano' vira 'tchê', 'vivente' ou 'índio velho'; 'massa' vira 'tri legal'; 'muito' vira 'barbaridade de'; 'menino' vira 'guri'; 'menina' vira 'guria'; 'coisa' ou 'negócio' vira 'troço'; 'zoado' vira 'esculhambado'; "
+        else if (mode.startsWith("GAÚCHO")) swap += "Ex.: 'parceiro', 'mano', 'cara' ou 'véi' vira sempre 'tchê' (nunca escreva 'parceiro'); 'massa' vira 'tri legal'; 'muito' vira 'barbaridade de'; 'menino' vira 'guri'; 'menina' vira 'guria'; 'coisa' ou 'negócio' vira 'troço'; 'zoado' vira 'esculhambado'; "
             + "'muito bom' vira 'bagual' (bagual é elogio); 'problema' vira 'bronca'; 'semáforo' vira 'sinaleira'; 'tangerina' vira 'bergamota'; "
             + "'esse negócio tá muito zoado' vira 'bah, esse troço tá esculhambado barbaridade'.";
         else if (mode.startsWith("MINEIRO")) swap += "Ex.: 'parceiro' ou 'mano' vira 'sô' ou 'cumpadi'; 'massa' vira 'bão dimais'; 'muito' vira 'um tanto'; 'coisa' vira 'trem'; 'negócio' vira 'trem'; 'zoado' vira 'esculhambado'; 'bagunça' vira 'furdunço'; "

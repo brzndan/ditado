@@ -1,5 +1,8 @@
 # Versões
 
+## 2.9
+- No modo Gaúcho, "parceiro" vira sempre "tchê".
+
 ## 2.8
 - Vocabulário por personagem (coisa, negócio, zoado etc.).
 
