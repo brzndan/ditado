@@ -1,5 +1,8 @@
 # Versões
 
+## 2.7
+- Nos modos Gaúcho, Mineiro, Patricinha e Rebuscado, a gíria falada vira a equivalente do personagem.
+
 ## 2.6
 - Modo novo: Mineiro raiz.
 

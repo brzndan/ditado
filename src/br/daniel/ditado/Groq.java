@@ -51,9 +51,22 @@ public class Groq {
     /** Saldo de pedidos de transcrição informado pela Groq na última resposta (null se não veio). */
     static volatile String remaining, limit;
 
+    /** Modos de personagem: a gíria de quem fala vira a gíria equivalente do personagem. */
+    private static String slang(String mode) {
+        if (!mode.startsWith("PATRICINHA") && !mode.startsWith("GAÚCHO") && !mode.startsWith("MINEIRO") && !mode.startsWith("REBUSCADO")) return "";
+        String swap = " GÍRIAS: não repita gíria, vocativo ou expressão de outro jeito de falar; troque CADA uma pelo equivalente que esse "
+                    + "personagem usaria, mesmo que a pessoa tenha falado. Vale para 'parceiro', 'mano', 'cara', 'véi', 'irmão', 'meu', "
+                    + "'beleza', 'massa', 'top', 'show', 'demais', 'muito' e qualquer outra. ";
+        if (mode.startsWith("PATRICINHA")) swap += "Ex.: 'parceiro' ou 'mano' vira 'amiga', 'miga' ou 'gente'; 'massa' vira 'tudo pra mim'; 'beleza?' vira 'ok, fofa?'.";
+        else if (mode.startsWith("GAÚCHO")) swap += "Ex.: 'parceiro' ou 'mano' vira 'tchê', 'vivente' ou 'índio velho'; 'massa' vira 'tri legal'; 'muito' vira 'barbaridade de'; 'menino' vira 'guri'.";
+        else if (mode.startsWith("MINEIRO")) swap += "Ex.: 'parceiro' ou 'mano' vira 'sô' ou 'cumpadi'; 'massa' vira 'bão dimais'; 'muito' vira 'um tanto'; 'coisa' vira 'trem'.";
+        else swap += "Ex.: 'parceiro' ou 'mano' vira 'nobre confrade'; 'massa' vira 'deveras aprazível'.";
+        return swap;
+    }
+
     static String rules(int mode) {
         if (mode < 0 || mode >= MODE_RULES.length) mode = 0;
-        return RULES + "\nEstilo: " + MODE_RULES[mode] + " O estilo vale só para o que veio do ditado; "
+        return RULES + "\nEstilo: " + MODE_RULES[mode] + slang(MODE_RULES[mode]) + " O estilo vale só para o que veio do ditado; "
              + "o 'campo' só muda se a fala pedir (ex.: 'deixa tudo mais formal'). Preserve nomes, números, datas e valores.";
     }
 

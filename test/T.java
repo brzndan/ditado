@@ -30,6 +30,10 @@ public class T {
     if (!"Vai: Rua A, 1 $2.".equals(Snippets.inline(l, "Vai: atalho Meu Endereço."))
         || !"o meu endereço mudou".equals(Snippets.inline(l, "o meu endereço mudou"))) throw new AssertionError("atalho no meio");
     System.out.println("atalhos=ok");
+    int fun = 0;
+    for (int i = 0; i < Groq.MODE_RULES.length; i++) if (Groq.rules(i).contains("GÍRIAS:")) fun++;
+    if (fun != 4 || Groq.rules(0).contains("GÍRIAS:")) throw new AssertionError("girias " + fun);
+    System.out.println("girias=ok");
     s.stop(0);
   }
 }
