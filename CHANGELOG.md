@@ -1,5 +1,8 @@
 # Versões
 
+## 3.0
+- Vocabulário maior para Mineiro, Gaúcho e Patricinha.
+
 ## 2.9
 - No modo Gaúcho, "parceiro" vira sempre "tchê".
 

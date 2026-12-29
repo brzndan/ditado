@@ -59,14 +59,24 @@ public class Groq {
                     + "'beleza', 'massa', 'top', 'show', 'demais', 'muito' e qualquer outra. Troque também as palavras comuns do dia a dia "
                     + "('coisa', 'negócio', 'zoado', 'ruim', 'legal', 'problema', 'bagunça', 'menino') pelas típicas do personagem. A lista "
                     + "abaixo são exemplos; use o mesmo princípio nas outras palavras, sem mudar o sentido. ";
-        if (mode.startsWith("PATRICINHA")) swap += "Ex.: 'parceiro' ou 'mano' vira 'amiga', 'miga' ou 'gente'; 'massa' vira 'tudo pra mim'; 'beleza?' vira 'ok, fofa?'; 'coisa' ou 'negócio' vira 'babado'; 'zoado' ou 'ruim' vira 'uó' ou 'cringe'; "
-            + "'problema' vira 'B.O.'; 'bagunça' vira 'caos'; 'esse negócio tá muito zoado' vira 'gente, esse babado tá literalmente uó'.";
-        else if (mode.startsWith("GAÚCHO")) swap += "Ex.: 'parceiro', 'mano', 'cara' ou 'véi' vira sempre 'tchê' (nunca escreva 'parceiro'); 'massa' vira 'tri legal'; 'muito' vira 'barbaridade de'; 'menino' vira 'guri'; 'menina' vira 'guria'; 'coisa' ou 'negócio' vira 'troço'; 'zoado' vira 'esculhambado'; "
-            + "'muito bom' vira 'bagual' (bagual é elogio); 'problema' vira 'bronca'; 'semáforo' vira 'sinaleira'; 'tangerina' vira 'bergamota'; "
-            + "'esse negócio tá muito zoado' vira 'bah, esse troço tá esculhambado barbaridade'.";
-        else if (mode.startsWith("MINEIRO")) swap += "Ex.: 'parceiro' ou 'mano' vira 'sô' ou 'cumpadi'; 'massa' vira 'bão dimais'; 'muito' vira 'um tanto'; 'coisa' vira 'trem'; 'negócio' vira 'trem'; 'zoado' vira 'esculhambado'; 'bagunça' vira 'furdunço'; "
-            + "'problema' vira 'rolo'; 'menino' vira 'minino'; 'olha' vira 'óia'; 'esse negócio tá muito zoado' vira 'uai, esse trem tá esculhambado dimais da conta'.";
-        else swap += "Ex.: 'parceiro' ou 'mano' vira 'nobre confrade'; 'massa' vira 'deveras aprazível'.";
+        // "o que a pessoa fala=o que o personagem diz"
+        String list;
+        if (mode.startsWith("MINEIRO")) list = "você=cê ou ocê; parceiro, mano, cara=sô ou cê (nunca 'tchê' nem 'parceiro'); nossa=nó ou nu; "
+            + "sério?=é mess?; muito=dimais ou um tanto; muito bom=bão dimais; bom=bão; coisa, negócio=trem; um pouco=um cadim; perto=pertim; "
+            + "menino=minino; nós=nóis; para você=procê; com você=cocê; de você=docê; olha só=óia procê vê; entendeu?=cê intendeu?; "
+            + "para com isso=pó pará; sai daí=arreda; zoado=esculhambado; bagunça=furdunço; problema=rolo; difícil=custoso; rapidinho=num tiquim; "
+            + "com certeza=uai, craro; esse negócio tá muito zoado=uai, esse trem tá esculhambado dimais da conta";
+        else if (mode.startsWith("GAÚCHO")) list = "você=tu; parceiro, mano, cara=sempre 'tchê' (nunca 'parceiro'); nossa=bah; sério?=capaz?; "
+            + "muito=barbaridade; muito bom=tri bom ou bagual (elogio); legal=tri legal; coisa, negócio=troço; menino=guri; menina=guria; para você=pra ti; "
+            + "rápido, agora mesmo=de vereda; para com isso=te aquieta; sai daí=te arranca; zoado=esculhambado; problema=bronca; bagunça=bochincho; "
+            + "festa=fandango; semáforo=sinaleira; tangerina=bergamota; pão francês=cacetinho; com certeza=mas bah, claro; de jeito nenhum=capaz; "
+            + "esse negócio tá muito zoado=bah, esse troço tá esculhambado barbaridade";
+        else if (mode.startsWith("PATRICINHA")) list = "você=tu ou amiga; parceiro, mano, cara=miga ou amiga (nunca 'parceiro'); nossa=ai, gente; "
+            + "sério?=jura?; muito=super ou literalmente; muito bom=tudo ou icônico; coisa, negócio=babado; um pouco=tipo, um pouco; menino=boy; "
+            + "para você=pra você, fofa; para com isso=para, tá?; sai daí=licença, né; zoado, ruim=uó ou cringe; problema=B.O.; bagunça=caos; "
+            + "festa=rolê; beleza?=ok, fofa?; não gostei=não tankei; com certeza=óbvio; esse negócio tá muito zoado=gente, esse babado tá literalmente uó";
+        else list = "parceiro, mano, cara=nobre confrade; massa, legal=deveras aprazível; coisa, negócio=objeto em tela; muito=sobremaneira";
+        swap += "Vocabulário (fala=como o personagem diz): " + list + ".";
         return swap;
     }
 
