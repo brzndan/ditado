@@ -1,5 +1,8 @@
 # Versões
 
+## 2.6
+- Modo novo: Mineiro raiz.
+
 ## 2.5
 - Enquanto instala, o app avisa para aguardar em vez de oferecer a atualização de novo.
 

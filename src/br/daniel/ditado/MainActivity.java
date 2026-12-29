@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
 
     private void modesCard(LinearLayout box) {
         String[] about = {"Como você fala, só com pontuação.", "Corrige o português e tira gírias.",
-                "Pomposo, para fazer graça.", "Adolescente rica e afetada.", "Bah, tchê!", "Curto e claro, sem rodeios.",
+                "Pomposo, para fazer graça.", "Adolescente rica e afetada.", "Bah, tchê!", "Uai, sô! Trem bão dimais.", "Curto e claro, sem rodeios.",
                 "Você fala em português, sai em inglês.", "Você fala em português, sai em espanhol."};
         for (int i = 0; i < Groq.MODE_NAMES.length; i++) {
             TextView name = label(box, Groq.MODE_NAMES[i], 15, INK);

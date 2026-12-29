@@ -21,7 +21,7 @@ public class Groq {
       + "e o contexto indicar que é o termo, use a grafia da lista. Nunca insira termos que não foram falados.\n"
       + "- Se o resultado for vazio, devolva vazio. Sem aspas e sem explicações.";
 
-    static final String[] MODE_NAMES = {"Normal", "Formal", "Rebuscado (engraçado)", "Patricinha", "Gaúcho raiz", "Direto ao ponto", "Traduzir para inglês", "Traduzir para espanhol"};
+    static final String[] MODE_NAMES = {"Normal", "Formal", "Rebuscado (engraçado)", "Patricinha", "Gaúcho raiz", "Mineiro raiz", "Direto ao ponto", "Traduzir para inglês", "Traduzir para espanhol"};
     static final String[] MODE_RULES = {
         "NORMAL: escreva exatamente o jeito que a pessoa fala. Mantenha 'a gente', 'né', 'então', 'tá', gírias, "
       + "a concordância e a regência como foram ditas. Não troque palavras nem corrija a gramática; só pontue. "
@@ -35,6 +35,10 @@ public class Groq {
       + "fatos não. Ex.: 'a gente vai lá no estádio amanhã né' vira 'Ai, tipo, a gente vai literalmente no estádio amanhã, né? Surreaaal!'.",
         "GAÚCHO: reescreva no jeito gaúcho bem carregado, para fazer graça, com 'bah', 'tchê', 'tri', 'capaz', 'barbaridade', 'de vereda' e uso de 'tu'. "
       + "Expressões do estilo podem ser acrescentadas, fatos não. Ex.: 'a gente vai lá no estádio amanhã né' vira 'Bah, tchê, amanhã a gente vai lá no estádio, né?'.",
+        "MINEIRO: reescreva com sotaque mineiro bem carregado, escrito como se fala, para fazer graça: 'uai', 'sô', 'trem', 'bão', 'cê', "
+      + "'ocê', 'nóis', 'pertim', 'um cadim', 'nó', 'arreda', 'custoso', 'é mess', 'pó pará', 'dimais da conta', diminutivos em 'im' e "
+      + "sem o 'd' no gerúndio ('falano'). Expressões do estilo podem ser acrescentadas, fatos não. "
+      + "Ex.: 'a gente vai lá no estádio amanhã né' vira 'Uai, sô, amanhã nóis vai lá no estádio, né mess?'.",
         "DIRETO: deixe a mensagem curta, clara e educada, cortando rodeios e repetições. Aqui pode encurtar, mas sem perder nenhum pedido, "
       + "informação, nome, número ou data. Ex.: 'então, eu tava pensando aqui, será que a gente não podia, sei lá, marcar pra sexta?' vira 'Podemos marcar para sexta?'.",
         "INGLÊS: traduza o ditado para um inglês natural e correto. A pessoa fala em português, inclusive os comandos de edição; "
@@ -42,7 +46,7 @@ public class Groq {
         "ESPANHOL: traduza o ditado para um espanhol natural e correto. A pessoa fala em português, inclusive os comandos de edição; "
       + "o texto que veio da fala sai em espanhol. Ex.: 'a gente se vê amanhã né' vira 'Nos vemos mañana, ¿no?'."
     };
-    static final String[] MODE_TAGS = {"", "F", "R", "P", "G", "D", "EN", "ES"};
+    static final String[] MODE_TAGS = {"", "F", "R", "P", "G", "M", "D", "EN", "ES"};
 
     /** Saldo de pedidos de transcrição informado pela Groq na última resposta (null se não veio). */
     static volatile String remaining, limit;
